@@ -87,7 +87,7 @@
   <div class="pills">
     <button class="pill" id="layersBtn">Layers</button>
     <button class="pill" id="aboutBtn">About the data</button>
-    <button class="pill pri" id="joinBtn">Take part</button>
+    <button class="pill pri" id="joinBtn">Practice session</button>
   </div>
 </div>
 <dialog id="sheet" aria-label="Details"></dialog>
@@ -253,10 +253,13 @@ document.getElementById("aboutBtn").onclick = () => openSheet(`<h2>About the dat
   </div>
   <p class="fine">Built by DBbun LLC with Claude Code (Anthropic), model claude-sonnet-5-5. Source code: <a href="https://github.com/DBbun/BostonHeatShield">github.com/DBbun/BostonHeatShield</a></p>`);
 
-document.getElementById("joinBtn").onclick = () => openSheet(`<h2>Take part</h2>
-  <p>Boston HeatShield won NOAA's 2026 Heat Tabletop Design Challenge and is being built into a largely online exercise. Want to take part, as a resident, an agency, an organization or an observer?</p>
-  <a class="btn pri" href="mailto:uri.kartoun@dbbun.com?subject=Boston%20HeatShield%3A%20I%20want%20to%20take%20part&body=Name%3A%0D%0AHow%20I%20would%20take%20part%20(resident%2C%20agency%2C%20organization%2C%20observer)%3A%0D%0AOrganization%20(optional)%3A%0D%0ANeighborhood%20(optional)%3A%0D%0A">Sign up by email</a>
-  <p class="fine">The exercise is in early planning and no dates are set. I will use your details only to contact you about it. This is an independent DBbun project; no city agency or NOAA office is running it.</p>`);
+document.getElementById("joinBtn").onclick = () => openSheet(`<h2>Practice a heat wave with your group</h2>
+  <p>Boston HeatShield is a free, one-hour practice run for a dangerous heat wave in Boston. A small group meets online. Each person plays a role, such as a nurse, a city worker, a utility worker or a neighbor. One person leads: they read out news, one piece at a time, and the group decides what to do and who should do it. Nobody is graded, and nothing real is at stake.</p>
+  <p>The map shows where heat risk may be higher. The practice session is where a group decides what to do about it.</p>
+  <a class="btn pri" href="mailto:uri.kartoun@dbbun.com?subject=Boston%20HeatShield%3A%20I%20want%20to%20take%20part&body=Name%3A%0D%0AHow%20I%20would%20take%20part%20(resident%2C%20agency%2C%20organization%2C%20observer)%3A%0D%0AOrganization%20(optional)%3A%0D%0ANeighborhood%20(optional)%3A%0D%0A">Join a session: sign up by email</a>
+  <a class="btn" href="../board/">Lead a session with your group</a>
+  <p class="fine">Leading needs a computer or phone, a video call with a small group (about 4 to 8 people works best), and an hour. The board opens with a short guide.</p>
+  <p class="fine">Boston HeatShield won NOAA's 2026 Heat Tabletop Design Challenge. The online exercise is in early planning and no dates are set. I will use your details only to contact you about it. This is an independent DBbun project; no city agency or NOAA office is running it.</p>`);
 </script>
 </body>
 </html>
