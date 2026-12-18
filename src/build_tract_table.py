@@ -49,6 +49,38 @@ def read_crb() -> gpd.GeoDataFrame:
     return crb[keep + ["geometry"]]
 
 
+def read_lead(geoids: pd.Series) -> pd.DataFrame:
+    """Tract energy burden from the DOE LEAD 2022 Massachusetts file (AMI cohorts cover every household)."""
+    import zipfile
+    cols = ["FIP", "UNITS", "HINCP*UNITS", "ELEP*UNITS", "GASP*UNITS", "FULP*UNITS"]
+    want = set(geoids)
+    parts = []
+    with zipfile.ZipFile(RAW / "11_lead2022_ma.zip") as z, z.open("MA AMI Census Tracts 2022.csv") as fh:
+        for chunk in pd.read_csv(fh, usecols=cols, dtype={"FIP": str}, chunksize=500_000):
+            parts.append(chunk[chunk["FIP"].isin(want)])
+    d = pd.concat(parts)
+    num = [c for c in cols if c != "FIP"]
+    d[num] = d[num].apply(pd.to_numeric, errors="coerce")
+    s = d.groupby("FIP")[num].sum()
+    inc = s["HINCP*UNITS"].where(s["HINCP*UNITS"] > 0)
+    out = pd.DataFrame({
+        "lead_units": s["UNITS"].round(0),
+        "lead_elec_burden_pct": (100 * s["ELEP*UNITS"] / inc).round(2),
+        "lead_energy_burden_pct": (100 * (s["ELEP*UNITS"] + s["GASP*UNITS"] + s["FULP*UNITS"]) / inc).round(2),
+    })
+    out.index.name = "GEOID"
+    return out.reset_index()
+
+
+def area_share(boston: gpd.GeoDataFrame, path: Path, is_bos: pd.Series) -> pd.Series:
+    """Percent of each tract's area that lies inside the polygons in `path` (projected to metres)."""
+    proj = 26986
+    zones = gpd.read_file(path).to_crs(proj).geometry.union_all()
+    tr = boston.to_crs(proj).geometry
+    share = tr.intersection(zones).area / tr.area * 100
+    return share.round(1).where(is_bos)
+
+
 def main() -> None:
     tracts = read_tracts()
     crb = read_crb()
@@ -102,7 +134,17 @@ def main() -> None:
     la = la.drop(columns="GEO_ID").rename(columns={c: f"lace_{c}" for c in la.columns if c != "GEOID"})
     boston = boston.merge(la, on="GEOID", how="left")
 
+    # DOE LEAD Tool 2022 (modeled home energy costs). Expenditure and income are household sums by cohort,
+    # so the tract burden is total spending divided by total income (a ratio of sums, not a mean of ratios).
+    boston = boston.merge(read_lead(boston["GEOID"]), on="GEOID", how="left")
+
     is_bos = boston["city"] == "Boston"  # recomputed: merges above reset the index
+    # Boston Urban Forest Plan layers: share of each Boston tract's area inside the plan's priority areas.
+    # The plan covers Boston only, so Cambridge and Somerville stay empty ("not loaded" is not zero).
+    for col, f in [("heat30_share", "03_urban_forest_heat_event_hours.geojson"),
+                   ("lowcanopy_share", "03_urban_forest_low_canopy_tracts.geojson")]:
+        boston[col] = area_share(boston, RAW / f, is_bos)
+        boston.loc[~is_bos, col] = np.nan
     # Cooling-related facilities from the city (points inside each tract)
     for name, f in [("community_centers", "02_community_centers.geojson"),
                     ("pools", "02_community_center_pools.geojson")]:
@@ -138,7 +180,8 @@ def main() -> None:
     for c, g in boston.groupby("city"):
         print(f"  {c}: {len(g)} tracts, population {g['svi_E_TOTPOP'].sum():,.0f}")
     print(f"  CRB join (Boston only): {int(exact.sum())} exact, {int((boston['crb_join'] == 'overlap').sum())} by largest overlap")
-    for col in ["svi_RPL_THEMES", "places_casthma_pct", "lace_NO_AC_PE", "neighborhood"]:
+    for col in ["svi_RPL_THEMES", "places_casthma_pct", "lace_NO_AC_PE", "neighborhood",
+                "lead_elec_burden_pct", "lead_energy_burden_pct", "heat30_share", "lowcanopy_share"]:
         print(f"  {col}: {boston[col].notna().sum()}/{n} non-missing")
     print(f"  community centers placed: {int(boston['n_community_centers'].sum())}/35, "
           f"pools placed: {int(boston['n_pools'].sum())}/18")

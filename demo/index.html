@@ -74,6 +74,8 @@
   details.disc[open] > summary::after { transform:rotate(90deg); }
   details.disc > div { padding:0 16px 14px; font-size:.88rem; }
   details.disc p { margin:.4em 0; }
+  .out { width:26px; height:26px; border-radius:50%; background:#c4161c; color:#fff; border:2px solid #fff; box-shadow:0 1px 5px rgba(0,0,0,.5);
+         display:flex; align-items:center; justify-content:center; font:700 13px/1 system-ui,Arial,sans-serif; }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 </head>
@@ -106,10 +108,14 @@ const MEASURES = [
   { key:"asthma", short:"Current asthma",       label:"Adults with current asthma (%)",               src:"CDC PLACES, model-based estimate" },
   { key:"copd",   short:"COPD",                 label:"Adults with COPD (%)",                         src:"CDC PLACES, model-based estimate" },
   { key:"diabetes", short:"Diabetes",           label:"Adults with diabetes (%)",                     src:"CDC PLACES, model-based estimate" },
+  { key:"elecb",  short:"Electricity cost vs income", label:"Home electricity cost, % of household income (modeled)", src:"DOE LEAD 2022, modeled estimate" },
+  { key:"energyb", short:"Energy cost vs income", label:"Total home energy cost, % of household income (modeled)", src:"DOE LEAD 2022, modeled estimate" },
+  { key:"heat30", short:"High heat-event area", label:"Share of area with 30+ heat-event hours a week (%, Boston only)", src:"Boston Urban Forest Plan, from 2022 Heat Resilience Plan modeling", breaks:[1, 25, 50, 75], bostonOnly:true },
+  { key:"lowcan", short:"Low tree canopy area", label:"Share of area in block groups under 10% tree canopy (%, Boston only)", src:"Boston Urban Forest Plan, 2019 canopy", breaks:[1, 25, 50, 75], bostonOnly:true },
 ];
 const COLORS = ["#ffffb2","#fecc5c","#fd8d3c","#f03b20","#bd0026"];
 const FOCUS = ["Roxbury","East Boston","Dorchester"];
-const on = { fac:true, transit:true, focus:true };
+const on = { fac:true, lib:true, transit:true, focus:true, live:false };
 
 const map = L.map("map", { zoomControl:false }).setView([42.33, -71.07], 12);
 L.control.zoom({ position:"bottomright" }).addTo(map);
@@ -142,9 +148,13 @@ function popup(p) {
   const noacTxt = p.noac === null ? "no data" :
     `${fmt(p.noac)}%` + (p.noac_m !== null ? ` (&plusmn;${fmt(p.noac_m)})` : "") +
     (p.noac_n !== null && p.occ ? `, about ${p.noac_n} of ${p.occ} homes` : "");
+  const pct = (v, d, tail) => v === null || v === undefined ? "no data" : fmt(v, d) + tail;
   const vals = { noac:noacTxt, svi:fmt(p.svi, 2), age65:acs(p.age65, p.age65_m), pov:acs(p.pov, p.pov_m), disab:acs(p.disab, p.disab_m),
     noveh:acs(p.noveh, p.noveh_m), limeng:acs(p.limeng, p.limeng_m), asthma:ci(p.asthma, p.asthma_lo, p.asthma_hi),
-    copd:ci(p.copd, p.copd_lo, p.copd_hi), diabetes:ci(p.diabetes, p.diabetes_lo, p.diabetes_hi) };
+    copd:ci(p.copd, p.copd_lo, p.copd_hi), diabetes:ci(p.diabetes, p.diabetes_lo, p.diabetes_hi),
+    elecb:pct(p.elecb, 1, "% of income"), energyb:pct(p.energyb, 1, "% of income"),
+    heat30:p.heat30 === null ? "no data (Boston only)" : fmt(p.heat30, 0) + "% of area",
+    lowcan:p.lowcan === null ? "no data (Boston only)" : fmt(p.lowcan, 0) + "% of area" };
   const rows = [
     ["Population (SVI 2022)", p.pop === null ? "no data" : p.pop.toLocaleString()],
     ["Homes without AC", vals.noac],
@@ -157,6 +167,10 @@ function popup(p) {
     ["Current asthma", vals.asthma],
     ["COPD", vals.copd],
     ["Diabetes", vals.diabetes],
+    ["Home electricity cost vs income", vals.elecb],
+    ["Total home energy cost vs income", vals.energyb],
+    ["In Boston's high heat-event area", vals.heat30],
+    ["In low-canopy block groups", vals.lowcan],
     ["Community centers / pools", p.n_cc === null ? "not loaded for " + p.city + " yet" : `${p.n_cc} / ${p.n_pool}`],
     ["MBTA bus stops", p.n_bus],
     ["Subway / light rail / commuter rail stations", `${p.n_rapid} / ${p.n_cr}`],
@@ -165,7 +179,7 @@ function popup(p) {
     <div class="k">${current.short}</div><div class="big">${vals[current.key]}</div>
     <details><summary>More details</summary>
     <table>${rows.map(r => `<tr><td>${r[0]}</td><td class="v">${r[1]}</td></tr>`).join("")}</table>
-    <div class="src">Published estimates, not exact counts. Poverty, age, disability, vehicle and English values show the 90% margin of error (&plusmn;); asthma, COPD and diabetes show the 95% confidence interval. The LACE air conditioning margin is also shown.</div></details></div>`;
+    <div class="src">Published estimates, not exact counts. Poverty, age, disability, vehicle and English values show the 90% margin of error (&plusmn;); asthma, COPD and diabetes show the 95% confidence interval. The LACE air conditioning margin is also shown. Energy cost shares are modeled DOE estimates with no published margin of error. Heat-event and canopy shares are the percent of the tract's area inside Boston's own priority areas (Boston only).</div></details></div>`;
 }
 
 function style(f) {
@@ -175,7 +189,7 @@ function style(f) {
 }
 
 function draw() {
-  breaks = computeBreaks(current.key);
+  breaks = current.breaks || computeBreaks(current.key);
   if (layer) map.removeLayer(layer);
   layer = L.geoJSON(TRACTS, { style, onEachFeature:(f, l) => {
     l.bindPopup(() => popup(f.properties), { maxWidth:300, autoPanPaddingTopLeft:[10, 190], autoPanPaddingBottomRight:[10, 80] });
@@ -187,16 +201,27 @@ function draw() {
   legend = L.control({ position:"bottomleft" });
   legend.onAdd = () => {
     const d = L.DomUtil.create("div", "legend");
-    const lo = (x) => x.toFixed(current.key === "svi" ? 2 : 1);
+    const lo = (x) => x.toFixed(current.breaks ? 0 : ["svi", "elecb"].includes(current.key) ? 2 : 1);
     d.innerHTML = `<b>${current.short}</b><div class="bar">${COLORS.map(c => `<i style="background:${c}"></i>`).join("")}</div>
-      <div class="lab"><span>below ${lo(breaks[0])}</span><span>${lo(breaks[3])}+</span></div><div class="nd"><i></i>no published value</div>`;
+      <div class="lab"><span>below ${lo(breaks[0])}</span><span>${lo(breaks[3])}+</span></div><div class="nd"><i></i>${current.bostonOnly ? "no data (Boston only)" : "no published value"}</div>`;
     return d;
   };
   legend.addTo(map);
 }
 
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+
+const libLayer = L.layerGroup();
+FACILITIES.filter(f => f.kind === "Library").forEach(f => {
+  L.circleMarker([f.lat, f.lng], { radius:5, color:"#000", weight:1.5, fillColor:"#6a3d9a", fillOpacity:1 })
+   .bindPopup(`<div class="pop"><h3>${esc(f.name)}</h3><div class="sub">Library, ${esc(f.city)}${f.addr ? ", " + esc(f.addr) : ""}</div>
+     <div class="src">${f.city === "Boston" ? "Boston Public Library list (Analyze Boston, updated Aug 2024)" : "Cambridge Public Library list (city open data)"}. Listing does not mean the library is open as a cooling center: check its hours. Somerville libraries are not loaded yet.</div></div>`)
+   .addTo(libLayer);
+});
+libLayer.addTo(map);
+
 const facLayer = L.layerGroup();
-FACILITIES.forEach(f => {
+FACILITIES.filter(f => f.kind !== "Library").forEach(f => {
   L.circleMarker([f.lat, f.lng], { radius:5, color:"#000", weight:1.5,
     fillColor: f.kind === "Pool" ? "#1f78b4" : "#fff", fillOpacity:1 })
    .bindPopup(`<div class="pop"><h3>${f.name}</h3><div class="sub">${f.kind}${f.hood ? ", " + f.hood : ""}</div>
@@ -218,6 +243,38 @@ STATIONS.forEach(s => {
 });
 transitLayer.addTo(map);
 
+/* ---------- live MBTA elevator and escalator outages (fetched in the visitor's browser, only when switched on) ---------- */
+const outageLayer = L.layerGroup();
+let liveStatus = "", liveAt = 0;
+const OUTAGE_URL = "https://api-v3.mbta.com/alerts?filter%5Bactivity%5D=USING_ESCALATOR,USING_WHEELCHAIR&filter%5Broute_type%5D=0,1&filter%5Bdatetime%5D=NOW&include=facilities&page%5Blimit%5D=100";
+async function loadOutages() {
+  const r = await fetch(OUTAGE_URL);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const d = await r.json();
+  const stationAt = {}; STATIONS.filter(s => s.kind.startsWith("Subway")).forEach(s => { stationAt[s.name.toLowerCase()] = s; });
+  const byStation = {}; let hidden = 0;
+  for (const a of d.data) {
+    const h = a.attributes.header || "";
+    const m = h.match(/^(?:The\s+)?(.+?)\s+(?:Escalator|Elevator|mini-high)\b/i);
+    const st = m && stationAt[m[1].toLowerCase()];
+    if (!st) { hidden++; continue; }
+    (byStation[st.name] = byStation[st.name] || { st, items:[] }).items.push(h);
+  }
+  outageLayer.clearLayers();
+  Object.values(byStation).forEach(({ st, items }) => {
+    const icon = L.divIcon({ className:"", iconSize:[26, 26], html:`<div class="out" aria-label="${items.length} out of service at ${esc(st.name)}">${items.length}</div>` });
+    L.marker([st.lat, st.lng], { icon, title:`${st.name}: ${items.length} elevator or escalator out of service` })
+     .bindPopup(`<div class="pop"><h3>${esc(st.name)}</h3><div class="sub">Out of service now (MBTA live alerts)</div>
+       <table>${items.map(t => `<tr><td>${esc(t)}</td></tr>`).join("")}</table>
+       <div class="src">Fetched ${new Date().toLocaleTimeString([], { hour:"numeric", minute:"2-digit" })} from the MBTA public API. Status can change at any time: check mbta.com before you travel.</div></div>`)
+     .addTo(outageLayer);
+  });
+  const n = Object.keys(byStation).length;
+  liveStatus = `${d.data.length} current alert${d.data.length === 1 ? "" : "s"} for subway and light rail, ${n} station${n === 1 ? "" : "s"} shown` +
+    (hidden ? `, ${hidden} not shown (station outside this map or not matched)` : "") + ".";
+  liveAt = Date.now();
+}
+
 /* popups grow when "More details" opens: let Leaflet re-fit them */
 map.on("popupopen", e => { const d = e.popup.getElement().querySelector("details"); if (d) d.addEventListener("toggle", () => e.popup.update()); });
 sel.addEventListener("change", () => { current = MEASURES[+sel.value]; draw(); });
@@ -235,20 +292,36 @@ sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); })
 
 document.getElementById("layersBtn").onclick = () => {
   const row = (id, label) => `<div class="row"><span>${label}</span><button class="sw" role="switch" id="sw_${id}" aria-label="${label}" aria-checked="${on[id]}"></button></div>`;
-  openSheet(`<h2>Layers</h2><div class="list">${row("fac", "Community centers and pools")}${row("transit", "MBTA subway, light rail and stations")}${row("focus", "Outline scenario neighborhoods")}</div>`);
+  openSheet(`<h2>Layers</h2><div class="list">${row("fac", "Community centers and pools (Boston)")}${row("lib", "Libraries (Boston and Cambridge)")}${row("transit", "MBTA subway, light rail and stations")}${row("live", "Elevator and escalator outages, live (MBTA)")}${row("focus", "Outline scenario neighborhoods")}</div>
+    <p class="fine" id="live_status"></p>
+    <p class="fine">Change what the map shades with the menu at the top. Dots show places that might serve as cooling sites; being listed does not mean a place is open during a heat wave.</p>`);
   const hook = (id, fn) => { const b = sheet.querySelector("#sw_" + id); b.onclick = () => { on[id] = !on[id]; b.setAttribute("aria-checked", on[id]); fn(); }; };
+  const liveNote = sheet.querySelector("#live_status");
+  const showLive = () => { liveNote.textContent = on.live ? (liveStatus || "Loading live status from the MBTA…") : ""; };
+  showLive();
+  hook("lib", () => on.lib ? libLayer.addTo(map) : map.removeLayer(libLayer));
+  hook("live", async () => {
+    if (!on.live) { map.removeLayer(outageLayer); showLive(); return; }
+    outageLayer.addTo(map); showLive();
+    if (Date.now() - liveAt > 120000) {
+      try { await loadOutages(); }
+      catch (e) { liveStatus = "Could not load live status from the MBTA right now. Check mbta.com."; }
+      if (sheet.contains(liveNote)) showLive();
+    }
+  });
   hook("fac", () => on.fac ? facLayer.addTo(map) : map.removeLayer(facLayer));
   hook("transit", () => on.transit ? transitLayer.addTo(map) : map.removeLayer(transitLayer));
   hook("focus", () => layer.setStyle(style));
 };
 
 document.getElementById("aboutBtn").onclick = () => openSheet(`<h2>About the data</h2>
-  <p>Planning demo using public data only. It is not a forecast, not real-time, and not an official city or NOAA tool.</p>
+  <p>Planning demo using public data only. It is not a forecast and, apart from the optional MBTA outage layer, not real-time. It is not an official city or NOAA tool.</p>
   <div class="list">
     <details class="disc"><summary>Where the numbers come from</summary><div>
-      <p>Census Bureau LACE 2023 (experimental estimates of homes without air conditioning, with margins of error); CDC/ATSDR Social Vulnerability Index 2022 (American Community Survey estimates); CDC PLACES (model-based small-area estimates from health surveys); City of Boston community centers and pools (Boston only so far; Cambridge and Somerville facilities are not loaded yet); MBTA GTFS schedule feed (Fall 2026 edition, scheduled routes only, no service alerts); Census TIGER 2024 tract and city boundaries; Climate Ready Boston neighborhood names (Boston only). Basemap: OpenStreetMap contributors.</p></div></details>
+      <p>Census Bureau LACE 2023 (experimental estimates of homes without air conditioning, with margins of error); CDC/ATSDR Social Vulnerability Index 2022 (American Community Survey estimates); CDC PLACES (model-based small-area estimates from health surveys); U.S. Department of Energy LEAD Tool 2022 update (modeled home energy costs and household income, by census tract); City of Boston Urban Forest Plan (priority areas for heat-event hours and low tree canopy, Boston only; heat modeling from the city's 2022 Heat Resilience Plan); City of Boston community centers and pools (Boston only); Boston Public Library and Cambridge Public Library locations (Somerville libraries and Cambridge and Somerville community centers are not loaded yet); MBTA GTFS schedule feed (Fall 2026 edition, scheduled routes only); MBTA public API for the optional live elevator and escalator outage layer; Census TIGER 2024 tract and city boundaries; Climate Ready Boston neighborhood names (Boston only). Basemap: OpenStreetMap contributors.</p></div></details>
     <details class="disc"><summary>How to read the values</summary><div>
       <p>All shaded values are published estimates, not exact counts. Popups show each agency's own margin of error: 90% for Census-based values (LACE, SVI), 95% confidence intervals for CDC PLACES. Small tracts have wide margins, so differences between neighboring tracts may not be meaningful.</p>
+      <p>Energy cost shares divide a tract's modeled household spending on electricity (or on electricity, gas and fuel) by its modeled household income; the DOE publishes no margin of error. Heat-event and canopy shares show how much of a tract's area lies inside Boston's own priority areas (30 or more heat-event hours in a week, the top 40% of areas; block groups with under 10% tree canopy in 2019). The outage layer is live: it asks the MBTA when you switch it on, and nothing on this map is a forecast.</p>
       <p>Gray tracts have no published value (mostly harbor islands, the airport, and parks). Neighborhood names marked "approx." come from a 2010 tract that overlaps the 2020 tract. Outlined neighborhoods are the exercise's scenario areas that the neighborhood source lists (Roxbury, East Boston, Dorchester); Chinatown is not a separate unit in that source.</p></div></details>
   </div>
   <p class="fine">Built by DBbun LLC with Claude Code (Anthropic), model claude-sonnet-5-5. Source code: <a href="https://github.com/DBbun/BostonHeatShield">github.com/DBbun/BostonHeatShield</a></p>`);

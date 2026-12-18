@@ -58,6 +58,11 @@ PROPS = {
     "n_rapid_stations": "n_rapid",
     "n_commuter_rail_stations": "n_cr",
     "n_bus_stops": "n_bus",
+    "lead_elec_burden_pct": "elecb",
+    "lead_energy_burden_pct": "energyb",
+    "lead_units": "lead_hh",
+    "heat30_share": "heat30",
+    "lowcanopy_share": "lowcan",
 }
 
 
@@ -97,6 +102,17 @@ def main() -> None:
         for _, r in p.iterrows():
             facilities.append({"kind": kind, "name": r["SITE"], "hood": r.get("NEIGH"),
                                "lat": round(r.geometry.y, 5), "lng": round(r.geometry.x, 5)})
+
+    # Public libraries: Boston Public Library (Analyze Boston) and Cambridge Public Library (city open data).
+    # Somerville has no open library list loaded yet.
+    for _, r in gpd.read_file(RAW / "12_boston_public_libraries.geojson").to_crs(4326).iterrows():
+        facilities.append({"kind": "Library", "name": f"{r['branch']} Library".replace("Library Library", "Library"),
+                           "hood": r.get("district"), "city": "Boston", "addr": r.get("st_address"),
+                           "lat": round(r.geometry.y, 5), "lng": round(r.geometry.x, 5)})
+    for r in json.loads((RAW / "13_cambridge_libraries.json").read_text(encoding="utf-8")):
+        lng, lat = r["the_geom"]["coordinates"]
+        facilities.append({"kind": "Library", "name": r["site_name"], "hood": None, "city": "Cambridge",
+                           "addr": r.get("address"), "lat": round(lat, 5), "lng": round(lng, 5)})
 
     # MBTA rapid transit lines and stations near Boston (within 3 km of the study tracts)
     zip_path = RAW / "08_mbta_gtfs.zip"

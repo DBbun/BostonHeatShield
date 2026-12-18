@@ -16,33 +16,8 @@
   "status": "ok"
  },
  {
-  "file": "03_urban_forest_priority_zones.geojson",
-  "url": "https://data.boston.gov/dataset/c8c042fb-fa02-4662-a523-593c21bb3b87/resource/41bb1f69-18a8-4016-bd82-37267abea881/download/priority_zones.geojson",
-  "status": "FAILED: HTTP Error 403: Forbidden"
- },
- {
-  "file": "03_urban_forest_ej_tracts.geojson",
-  "url": "https://data.boston.gov/dataset/c8c042fb-fa02-4662-a523-593c21bb3b87/resource/37163833-9fc4-4a83-a2ec-7250e4313467/download/priority_zone_indicators_priority_ej_census_tracts.geojson",
-  "status": "FAILED: HTTP Error 403: Forbidden"
- },
- {
-  "file": "03_urban_forest_heat_event_hours.geojson",
-  "url": "https://data.boston.gov/dataset/c8c042fb-fa02-4662-a523-593c21bb3b87/resource/b6ed8b78-0778-4689-aeaa-dd640fc8d6cc/download/priority_zone_indicators_priority_heat_event_hours_.geojson",
-  "status": "FAILED: HTTP Error 403: Forbidden"
- },
- {
   "file": "03_urban_forest_holc.geojson",
   "url": "https://data.boston.gov/dataset/c8c042fb-fa02-4662-a523-593c21bb3b87/resource/eda9e38e-04f4-4b64-9a28-a0368a9d9117/download/priority_zone_indicators_priority_holc_boundaries.geojson",
-  "status": "FAILED: HTTP Error 403: Forbidden"
- },
- {
-  "file": "03_urban_forest_low_canopy_tracts.geojson",
-  "url": "https://data.boston.gov/dataset/c8c042fb-fa02-4662-a523-593c21bb3b87/resource/53e1312d-aded-42c6-96f0-7f257f3c914d/download/priority_zone_indicators_priority_low_canopy_census_tracts.geojson",
-  "status": "FAILED: HTTP Error 403: Forbidden"
- },
- {
-  "file": "03_urban_forest_datadictionary.xlsx",
-  "url": "https://data.boston.gov/dataset/c8c042fb-fa02-4662-a523-593c21bb3b87/resource/58d4715d-29ca-4cb2-be79-1a329c74e0a5/download/datadictionary.xlsx",
   "status": "FAILED: HTTP Error 403: Forbidden"
  },
  {
@@ -130,6 +105,78 @@
   "bytes": 1971813,
   "sha256": "a6cab76ec9870292f29cc79ca25f000045f52716b66a66362c2f853b682f272f",
   "downloaded": "2026-11-02T13:59:02",
+  "status": "ok"
+ },
+ {
+  "file": "03_urban_forest_priority_zones.geojson",
+  "url": "https://data.boston.gov/dataset/c8c042fb-fa02-4662-a523-593c21bb3b87/resource/41bb1f69-18a8-4016-bd82-37267abea881/download/priority_zones.geojson",
+  "bytes": 330318,
+  "sha256": "6a775e8cd3003c3d99a3becb42fbe65fd781086a25f8bbf976e36e94c945fefa",
+  "downloaded": "2026-12-18T08:58:48",
+  "status": "ok"
+ },
+ {
+  "file": "03_urban_forest_ej_tracts.geojson",
+  "url": "https://data.boston.gov/dataset/c8c042fb-fa02-4662-a523-593c21bb3b87/resource/37163833-9fc4-4a83-a2ec-7250e4313467/download/priority_zone_indicators_priority_ej_census_tracts.geojson",
+  "bytes": 858852,
+  "sha256": "e9ca569959c66f04b71ad610cdc612e6e2369ec62e044881bd58b2013aebca72",
+  "downloaded": "2026-12-18T08:58:50",
+  "status": "ok"
+ },
+ {
+  "file": "03_urban_forest_heat_event_hours.geojson",
+  "url": "https://data.boston.gov/dataset/c8c042fb-fa02-4662-a523-593c21bb3b87/resource/b6ed8b78-0778-4689-aeaa-dd640fc8d6cc/download/priority_zone_indicators_priority_heat_event_hours_.geojson",
+  "bytes": 348152,
+  "sha256": "55660ebea5ae91433229abe1436b6f3ca701c4936b6147e621c1fbdaafc111f5",
+  "downloaded": "2026-12-18T08:58:50",
+  "status": "ok"
+ },
+ {
+  "file": "03_urban_forest_low_canopy_tracts.geojson",
+  "url": "https://data.boston.gov/dataset/c8c042fb-fa02-4662-a523-593c21bb3b87/resource/53e1312d-aded-42c6-96f0-7f257f3c914d/download/priority_zone_indicators_priority_low_canopy_census_tracts.geojson",
+  "bytes": 448383,
+  "sha256": "d874bb41a4981e54c9a65a595a4435b29104a3c293b8cf0caeb0262fb8122bfa",
+  "downloaded": "2026-12-18T08:58:50",
+  "status": "ok"
+ },
+ {
+  "file": "03_urban_forest_datadictionary.xlsx",
+  "url": "https://data.boston.gov/dataset/c8c042fb-fa02-4662-a523-593c21bb3b87/resource/58d4715d-29ca-4cb2-be79-1a329c74e0a5/download/datadictionary.xlsx",
+  "bytes": 16887,
+  "sha256": "794f23ebcab1f453cadd209d2e046a9eb61faf4a6da0371f71e6bba7514bc9ac",
+  "downloaded": "2026-12-18T08:58:52",
+  "status": "ok"
+ },
+ {
+  "file": "11_lead2022_ma.zip",
+  "url": "https://data.openei.org/files/6219/MA-2022-LEAD-data.zip",
+  "bytes": 183420491,
+  "sha256": "2408871d8f5d4c4c87d9a65ee8535c633a62c91e75a1ca3330ae3012ca147a61",
+  "downloaded": "2026-12-18T08:59:04",
+  "status": "ok"
+ },
+ {
+  "file": "11_lead2022_data_dictionary.xlsx",
+  "url": "https://data.openei.org/files/6219/Data%20Dictionary%202022.xlsx",
+  "bytes": 15169,
+  "sha256": "8bedcb64e1356eaa981c63f9332988a623d92fade5a163f6c8063917f1ac5f23",
+  "downloaded": "2026-12-18T08:59:04",
+  "status": "ok"
+ },
+ {
+  "file": "12_boston_public_libraries.geojson",
+  "url": "https://data.boston.gov/dataset/552df2e4-0db0-4fd6-b20f-4535695f17a4/resource/ad99c2c2-bcdd-4764-af15-786b8c8a3556/download/public_libraries.geojson",
+  "bytes": 10096,
+  "sha256": "614a8e0ccdf5c5afe77f657d0d690309e7fc44ac2b22fdaad3f57797c99ec9da",
+  "downloaded": "2026-12-18T09:00:38",
+  "status": "ok"
+ },
+ {
+  "file": "13_cambridge_libraries.json",
+  "url": "https://data.cambridgema.gov/resource/d4vz-292e.json?$limit=100",
+  "bytes": 2430,
+  "sha256": "fbf07031c17baf3a20abf3caad6b013eda86149a041556f9e1a4ea34ce5c4372",
+  "downloaded": "2026-12-18T09:00:38",
   "status": "ok"
  }
 ]
