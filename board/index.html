@@ -42,6 +42,19 @@ button{cursor:pointer}
 .prog i b{display:block;height:100%;width:0;border-radius:3px}
 .prog i.cur{height:7px;margin-top:-1px}
 
+/* first screen: no timer and no tabs until the facilitator presses Start */
+body.intro{--tab:0px}
+body.intro .timer,body.intro .subrow,body.intro .prog,body.intro .tabbar{display:none}
+.hero{font-size:1.1rem;color:var(--dim);margin:0 0 1rem}
+.steps3{margin:0;padding:0;list-style:none;counter-reset:s}
+.steps3 li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;padding:10px 0}
+.steps3 li+li{border-top:1px solid var(--line)}
+.steps3 li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;display:grid;place-items:center}
+.steps3 b{display:block}.steps3 span{color:var(--dim);font-size:.95rem}
+.eg{border:2px dashed var(--line);background:none;box-shadow:none}
+.eg .k{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.eg .line{margin:.5em 0}.eg .line b{display:block;font-size:.78rem;color:var(--acc);text-transform:uppercase;letter-spacing:.05em}
+
 /* page */
 .wrap{max-width:720px;margin:0 auto;padding:12px 16px calc(var(--tab) + 110px + env(safe-area-inset-bottom));outline:0}
 .title{font-size:2rem;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:.2em 0 .15em}
@@ -289,9 +302,13 @@ const STEPS = [
 /* ---------- state ---------- */
 const KEY = 'heatshield.board.v1';
 const fresh = () => ({ block: 0, step: 0, spent: BLOCKS.map(() => 0), done: {}, todo: {}, risk: NEIGH.map(() => COLS.map(() => 0)),
-  snaps: {}, log: [], improv: [], hot: {}, notes: '', large: false, tab: 'guide' });
+  snaps: {}, log: [], improv: [], hot: {}, notes: '', large: false, tab: 'guide', started: false });
 let S = fresh();
-try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') S = Object.assign(fresh(), o); } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') {
+  S = Object.assign(fresh(), o);
+  /* saved before the start screen existed: skip it if there is already work in progress */
+  if (o.started === undefined) S.started = !!((S.log || []).length || (S.improv || []).length || S.notes || Object.keys(S.done || {}).length || (S.spent || []).some(x => x > 0));
+} } catch (e) {}
 if (!Array.isArray(S.spent) || S.spent.length !== BLOCKS.length) S.spent = BLOCKS.map(() => 0);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
@@ -404,12 +421,38 @@ function paintTabs() {
   $('tabs').replaceChildren(...TABS.map(([id, label, ic]) =>
     h('button', { role: 'tab', 'aria-selected': S.tab === id ? 'true' : 'false', onclick: () => setTab(id) }, ico(ic), label)));
 }
+function begin(tab) { S.started = true; S.tab = tab; save(); paintTabs(); render(); window.scrollTo(0, 0); }
 function render() {
   const p = $('panel'); p.replaceChildren();
+  document.body.classList.toggle('intro', !S.started);
+  if (!S.started) { viewStart(p); return; }
   ({ guide: viewGuide, run: viewRun, risk: viewRisk, log: viewLog, improv: viewImprov, cards: viewCards, notes: viewNotes }[S.tab] || viewRun)(p);
 }
 const head = (title, sub, lid) => [h('h1', { class: 'title' }, title), sub ? h('p', { class: 'sub' }, sub) : null, lid ? listen(lid) : null];
 
+
+/* ---------- First screen ---------- */
+function viewStart(p) {
+  p.append(h('h1', { class: 'title' }, 'Lead a heat wave practice session'),
+    h('p', { class: 'hero' }, 'You lead a 60-minute video call. This board tells you what to read and what to ask, and it keeps time. Nothing real is at stake, and everything in it is made up.'));
+  p.append(h('h3', { class: 'sec' }, 'You need'), h('div', { class: 'card' },
+    h('p', {}, 'A few people on a video call, each playing a role, such as a nurse, a city worker, a utility worker or a neighbor. If someone has no role, the board has a role card you can read aloud.')));
+  p.append(h('h3', { class: 'sec' }, 'What you will do'), h('div', { class: 'card' }, h('ol', { class: 'steps3' },
+    h('li', {}, h('div', {}, h('b', {}, 'Read the news aloud'), h('span', {}, 'Each step gives you a short piece of news, such as "a cooling site is over capacity".'))),
+    h('li', {}, h('div', {}, h('b', {}, 'Ask the group what to do'), h('span', {}, 'The board lists the questions. The group decides who does what.'))),
+    h('li', {}, h('div', {}, h('b', {}, 'Write down the decision'), h('span', {}, 'Then press "Done, Next". There are 10 short steps, and a timer at the top keeps the hour.'))))));
+  p.append(h('h3', { class: 'sec' }, 'See one step in 30 seconds'), h('div', { class: 'card eg' },
+    h('div', { class: 'k' }, 'Example · fictional'),
+    h('div', { class: 'line' }, h('b', {}, 'You read'), '"A main cooling site is at 115 percent of capacity. A backup site is hard to reach by bus."'),
+    h('div', { class: 'line' }, h('b', {}, 'You ask'), 'Who opens the backup site, and how do people get there?'),
+    h('div', { class: 'line' }, h('b', {}, 'Someone says'), '"The emergency manager opens it, and the library director staffs it. Paratransit adds a shuttle."'),
+    h('div', { class: 'line' }, h('b', {}, 'You log'), 'Decision: open the backup site. Owner: emergency manager (role, not a name). Gap: no shuttle plan written down.')));
+  p.append(listen('start', 'Hear how it works'));
+  p.append(h('div', { class: 'dock' },
+    h('button', { class: 'btn', onclick: () => begin('guide') }, 'Read the guide'),
+    h('button', { class: 'btn pri grow', onclick: () => begin('run') }, 'Start the session', ico('chev', 'sm'))));
+  p.append(h('p', { class: 'fine', style: 'color:var(--dim);font-size:.82rem;padding:0 4px' }, 'Free and voluntary. Not an official NOAA, NIHHIS or City of Boston product. Notes stay in this browser.'));
+}
 
 /* ---------- Guide (start here) ---------- */
 const GUIDE_FLOW = [
@@ -456,7 +499,7 @@ function viewGuide(p) {
     h('li', {}, 'At the end, download your notes. The board keeps everything only in this browser.'))));
   p.append(h('h3', { class: 'sec' }, 'Words explained'), h('div', { class: 'list' }, GLOSSARY.map(([t, d]) =>
     h('div', { class: 'row' }, h('span', { class: 'rt' }, h('b', {}, t), h('small', {}, d))))));
-  p.append(h('div', { class: 'dock' }, h('button', { class: 'btn pri grow', onclick: () => setTab('run') }, 'Start the session', ico('chev', 'sm'))));
+  p.append(h('div', { class: 'dock' }, h('button', { class: 'btn pri grow', onclick: () => begin('run') }, 'Start the session', ico('chev', 'sm'))));
 }
 
 /* ---------- Run ---------- */
